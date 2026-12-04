@@ -6,10 +6,9 @@ of sets of cliques, which are decreasing in size. We number these
 sets, calling the empty set "rank 0", one clique "rank 1", ...
 up to some rank. (The maximum rank will differ when zeroing out
 edges vs. vertices.)
-
-For now, we ignore symmetries. This limits the utility of
-the bounds, but it keeps the logic simpler.
 """
+
+import itertools
 
 import numpy as np
 from scipy import special
@@ -41,6 +40,10 @@ class ZeroingCounts:
     def max_cliques(self):
         """Maximum number of cliques across all ranks."""
         return special.comb(self.n, self.k, exact=True)
+
+    def num_ranks(self):
+        """The number of ranks."""
+        return self.zeroing_strategy.num_ranks
 
     def num_sets_exact_rank(self):
         """Gets the number of sets of cliques with exact rank `rank`.
@@ -169,6 +172,20 @@ class VertexZeroing:
         v1 = self.num_vertices[a_rank]
         v2 = self.num_vertices[b_rank]
         return special.comb(v2, v1, exact=True)
+
+    def canonical_sets(self):
+        """Gets a canonical set for each rank.
+
+        This is mostly for debugging, and plotting.
+        Returns: a list of frozen sets of frozen sets of vertex indices.
+        """
+        r = [frozenset()]
+        for v in self.num_vertices[1:]:
+            edges = frozenset(
+                [frozenset(x) for x in itertools.combinations(range(v), self.k)]
+            )
+            r.append(edges)
+        return r
 
 
 class EdgeZeroing:
