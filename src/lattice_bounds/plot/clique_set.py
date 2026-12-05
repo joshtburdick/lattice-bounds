@@ -56,7 +56,7 @@ class CliqueSetPlotter:
         """Gets all the vertices, centered at some location."""
         return self.radius * self.vertex + np.array([center]).T
 
-    def plot_cliques(self, center, cliques, colors):
+    def plot_cliques(self, center, cliques, colors, alpha=None):
         """Plots some cliques.
 
         center: the center, as a 2-element tuple, or np.array of shape (2,)
@@ -84,6 +84,6 @@ class CliqueSetPlotter:
                 edgecolor=colors[s],
                 facecolor=scale_lightness(colors[s], 2),
                 lw=1,
-                alpha=self.alpha,
+                alpha=(alpha if alpha else self.alpha),
                 joinstyle="round",
             )

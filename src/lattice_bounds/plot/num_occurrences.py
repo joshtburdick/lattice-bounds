@@ -68,19 +68,24 @@ class NumOccurrencesPlot:
         self.plot_counts()
 
         # Adjust axes limits
-        plt.xlim(-2, self.counts.num_ranks())
-        plt.ylim(-2, self.counts.num_ranks())
-        # Omit bounding box.
-        plt.axis("off")
-        plt.gca().set_aspect("equal", adjustable="box")
-        plt.tight_layout()
+        self.axs.set_xlim(-1.5, self.counts.num_ranks() - 0.5)
+        self.axs.set_ylim(-1.5, self.counts.num_ranks() - 0.5)
+        # Adjust ticks
+        self.axs.set_xticks(range(self.counts.num_ranks()))
+        self.axs.set_yticks(range(self.counts.num_ranks()))
 
+        plt.xlabel("Rank of larger set")
+        plt.ylabel("Rank of smaller set")
+        plt.axhline(y=-0.5, color="k", alpha=0.4, linestyle="-", linewidth=0.5)
+        plt.axvline(x=-0.5, color="k", alpha=0.4, linestyle="-", linewidth=0.5)
+        plt.gca().set_aspect("equal", adjustable="box")
+
+        plt.tight_layout()
         filename = f"num_occurrences_{self.zeroing_type}_{self.n}_{self.k}.png"
         plt.savefig(os.path.join(output_dir, filename))
         plt.close()
 
 
 if __name__ == "__main__":
-    output_dir = "../plots/num_occurrences/"
     p = NumOccurrencesPlot(5, 3, "vertex")
-    p.write_plot(os.path.join(output_dir))
+    p.write_plot("../plots/num_occurrences/")
