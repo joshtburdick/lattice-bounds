@@ -10,12 +10,16 @@ import os
 
 import colorsys
 from matplotlib import pyplot as plt
+import numpy as np
 
 import lattice_bounds.zeroing_counts
 import lattice_bounds.plot.clique_set
 
+rng = np.random.default_rng(42)
+
 
 class NumOccurrencesPlot:
+    # pylint: disable=too-many-instance-attributes
     """Plots number of occurrences of sets of different ranks."""
 
     def __init__(self, n: int, k: int, zeroing_type: str):
@@ -32,24 +36,58 @@ class NumOccurrencesPlot:
         plt.figure(figsize=(size, size))
         self.axs = plt.gca()
         self.plotter = lattice_bounds.plot.clique_set.CliqueSetPlotter(self.axs, n, k)
+        self.big_set_color = colorsys.hsv_to_rgb(2 / 3, 0.75, 0.25)
+        self.little_set_color = colorsys.hsv_to_rgb(0, 0.75, 0.25)
 
-    def plot_edges(self):
+    def plot_cliques_on_edges(self):
         """Plot sets of cliques along the edges."""
-        colors = {c: colorsys.hsv_to_rgb(0, 0, 0.25) for c in self.plotter.cliques}
         for i in range(self.counts.num_ranks()):
-            self.plotter.plot_cliques((i, -1), self.canonical_sets[i], colors)
-            self.plotter.plot_cliques((-1, i), self.canonical_sets[i], colors)
+            self.plotter.plot_cliques(
+                (i, -1),
+                self.canonical_sets[i],
+                {c: self.big_set_color for c in self.plotter.cliques},
+                alpha=0.1,
+            )
+            self.plotter.plot_cliques(
+                (-1, i),
+                self.canonical_sets[i],
+                {c: self.little_set_color for c in self.plotter.cliques},
+            )
 
     def plot_counts(self):
         """Plots counts for different nested clique sets."""
         for x in range(self.counts.num_ranks()):
             for y in range(x + 1):
+                # Get the sets to plot
+                big_set_renamings = list(
+                    self.counts.all_clique_set_renamings(self.canonical_sets[x])
+                )
+                big_set = big_set_renamings[rng.choice(len(big_set_renamings))]
+                little_set_renamings = list(
+                    self.counts.all_clique_set_renamings(self.canonical_sets[y])
+                )
+                little_sets = [s for s in little_set_renamings if s <= big_set]
+                little_set = little_sets[rng.choice(len(little_sets))]
+                # Plot sets of cliques, overlaid.
+                self.plotter.plot_cliques(
+                    (x, y),
+                    big_set,
+                    {c: self.big_set_color for c in self.plotter.cliques},
+                    alpha=0.05,
+                )
+                self.plotter.plot_cliques(
+                    (x, y),
+                    little_set,
+                    {c: self.little_set_color for c in self.plotter.cliques},
+                    alpha=0.1,
+                )
+                # Draw count over the sets.
                 num_occurrences = self.counts.zeroing_strategy.num_occurrences(y, x)
                 self.axs.text(
-                    x,
-                    y,
+                    x - 0.3,
+                    y + 0.3,
                     str(num_occurrences),
-                    fontsize=10,
+                    fontsize=14,
                     ha="center",
                     va="center",
                 )
@@ -64,7 +102,7 @@ class NumOccurrencesPlot:
         """
         os.makedirs(output_dir, exist_ok=True)
 
-        self.plot_edges()
+        self.plot_cliques_on_edges()
         self.plot_counts()
 
         # Adjust axes limits
@@ -87,5 +125,5 @@ class NumOccurrencesPlot:
 
 
 if __name__ == "__main__":
-    p = NumOccurrencesPlot(5, 3, "vertex")
+    p = NumOccurrencesPlot(6, 3, "vertex")
     p.write_plot("../plots/num_occurrences/")

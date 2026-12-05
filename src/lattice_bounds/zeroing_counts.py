@@ -126,6 +126,22 @@ class ZeroingCounts:
         assert np.all(np.sum(layer_counts, axis=1) == self.num_sets_exact_rank())
         return layer_counts
 
+    def all_clique_set_renamings(self, clique_set):
+        """Gets all renamings of a given set of cliques.
+
+        clique_set: a set of cliques, as a frozenset of frozenset of integers
+        Returns: a set of clique sets, containing
+            all possible vertex renamings of `clique_set`
+        """
+
+        # Renumbers vertices in a set.
+        def renumbered_set(p):
+            return frozenset([frozenset([p[i] for i in e]) for e in clique_set])
+
+        return frozenset(
+            [renumbered_set(p) for p in itertools.permutations(range(self.n))]
+        )
+
 
 class VertexZeroing:
     """Getting counts of possible vertex sets, when zeroing vertices.

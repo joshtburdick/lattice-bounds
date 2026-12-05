@@ -45,7 +45,7 @@ class CliqueSetPlotter:
         self.n = n
         self.k = k
         self.radius = radius
-        self.alpha = 0.5
+        self.alpha = 0.4
         # compute the vertices (not taking radius into account)
         theta = np.linspace(0, 2 * np.pi, n, endpoint=False) + vertex_0_theta
         self.vertex = np.stack([np.cos(theta), np.sin(theta)])
