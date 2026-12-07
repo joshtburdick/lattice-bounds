@@ -19,9 +19,9 @@ rng = np.random.default_rng(42)
 
 
 class NumOccurrencesPlot:
-    # pylint: disable=too-many-instance-attributes
     """Plots number of occurrences of sets of different ranks."""
 
+    # pylint: disable=too-many-instance-attributes
     def __init__(self, n: int, k: int, zeroing_type: str):
         self.n = n
         self.k = k
@@ -85,7 +85,7 @@ class NumOccurrencesPlot:
                 num_occurrences = self.counts.zeroing_strategy.num_occurrences(y, x)
                 self.axs.text(
                     x - 0.3,
-                    y + 0.3,
+                    y + 0.2,
                     str(num_occurrences),
                     fontsize=14,
                     ha="center",
@@ -125,5 +125,6 @@ class NumOccurrencesPlot:
 
 
 if __name__ == "__main__":
-    p = NumOccurrencesPlot(6, 3, "vertex")
+    print("Note: this draws plots, but counts are currently wrong.")
+    p = NumOccurrencesPlot(6, 3, "edge")
     p.write_plot("../plots/num_occurrences/")

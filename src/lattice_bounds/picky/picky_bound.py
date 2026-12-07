@@ -274,7 +274,6 @@ class PickyBound:
                     [(("X", 0, v, n_cliques), 1)], "<=", n_cliques + 1
                 )
                 # for PICKYCLIQUE, bound is <= number of cliques + 4, for the "AND NOT"
-                # FIXME: double-check if this is correct, or can be improved
                 self.lp.add_constraint(
                     [(("X", 1, v, n_cliques), 1)], "<=", n_cliques + 4
                 )

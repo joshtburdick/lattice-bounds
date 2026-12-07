@@ -167,7 +167,7 @@ class VertexZeroing:
         return special.comb(self.num_vertices[rank], self.k, exact=True)
 
     def num_symmetries(self, rank):
-        """Number of symmetries for a given rank."""
+        """Number of symmetries for a given rank. Deprecated."""
         # The 0-th rank corresponds to the empty set of vertices.
         if rank == 0:
             return 1
@@ -176,9 +176,9 @@ class VertexZeroing:
         return special.comb(self.n, self.num_vertices[rank], exact=True)
 
     def num_occurrences(self, a_rank, b_rank):
-        """Number of times an set `A` occurs in an edge set `B`.
+        """Number of times a set `A` occurs in an edge set `B`.
 
-        a_rank, b_rank: the ranks of the sets.
+        a_rank, b_rank: the ranks of the sets `A` and `B`, respectively.
         Returns: the number of sets of rank A in a set of rank B.
         """
         # If A is larger, it doesn't occur in B at all.
@@ -250,7 +250,7 @@ class EdgeZeroing:
         return num_sets_in_complete_graph + num_additional_sets
 
     def num_symmetries(self, rank):
-        """Number of symmetries for a given rank."""
+        """Number of symmetries for a given rank. Deprecated."""
         if rank == 0:
             return 0
         num_vertices, extra_edges = self.vertex_edge_counts[rank]
@@ -286,6 +286,8 @@ class EdgeZeroing:
         # (Possibly this should be an error?)
         if a_rank > b_rank:
             return 0
+        if a_rank == 0:
+            return 1
         v_a, e_a = self.vertex_edge_counts[a_rank]
         v_b, e_b = self.vertex_edge_counts[b_rank]
 
@@ -293,15 +295,27 @@ class EdgeZeroing:
         # (but not B's "new vertex").
         # Start with the number of ways of picking A's "main clique".
         num_a_contained_in_b_main_clique = special.comb(v_b, v_a, exact=True)
-        # If A has a "new vertex", we also need to choose the edges incident to it.
+        # If A has a "new vertex", we also need to pick that vertex,
+        # and the edges incident to it.
         if e_a > 0:
             num_a_contained_in_b_main_clique *= (v_b - v_a) * special.comb(
-                e_b - 1, e_a - 1, exact=True
+                v_a, e_a, exact=True
             )
+        if v_a == e_a + 1:
+            assert num_a_contained_in_b_main_clique % 2 == 0
+            num_a_contained_in_b_main_clique //= 2
 
         # Case in which A's "main clique" uses B's "new vertex".
-        if v_a <= e_b + 1:
-            pass
+        if v_a - 1 <= e_b:
+            num_a_main_clique_uses_b_new_vertex = special.comb(e_b, v_a - 1, exact=True)
+            if e_a > 0:
+                remaining_vertices = v_b - (e_b + 1)
+                num_a_main_clique_uses_b_new_vertex *= (
+                    remaining_vertices
+                    * special.comb(remaining_vertices, e_a, exact=True)
+                )
+        else:
+            num_a_main_clique_uses_b_new_vertex = 0
 
         # Case in which A and B share the same "new vertex".
         if e_a > 0 and e_b > 0:
@@ -312,11 +326,46 @@ class EdgeZeroing:
             num_a_and_b_share_new_vertex = 0
 
         total_occurrences = (
-            num_a_contained_in_b_main_clique + num_a_and_b_share_new_vertex
+            num_a_contained_in_b_main_clique
+            + num_a_main_clique_uses_b_new_vertex
+            + num_a_and_b_share_new_vertex
         )
 
         # If "new vertex" degree is the same as one of the "main clique"'s
-        # vertices, we over-counted by a factor of two.
-        if v_a == e_b + 1:
-            total_occurrences //= 2
+        # vertices, we over-counted by a factor of two, so correct for that.
+        # for debugging: omitting this...
+        #        if v_a == e_b + 1:
+        #            assert total_occurrences % 2 == 0
+        #            total_occurrences //= 2
+
+        print(f"v_a: {v_a}, e_a: {e_a}, v_b: {v_b}, e_b: {e_b}")
+        print(f"num_a_contained_in_b_main_clique: {num_a_contained_in_b_main_clique}")
+        print(
+            f"num_a_main_clique_uses_b_new_vertex: {num_a_main_clique_uses_b_new_vertex}"
+        )
+        print(f"num_a_and_b_share_new_vertex: {num_a_and_b_share_new_vertex}")
+        print(f"total_occurrences: {total_occurrences}")
+        print()
+
         return total_occurrences
+
+    def canonical_sets(self):
+        """Gets a canonical set for each rank.
+
+        This is mostly for debugging, and plotting.
+        Returns: a list of frozen sets of frozen sets of vertex indices.
+        """
+        r = [frozenset()]
+        for num_vertices, num_extra_edges in self.vertex_edge_counts[1:]:
+            # Start with the clique.
+            main_cliques = [
+                frozenset(x)
+                for x in itertools.combinations(range(num_vertices), self.k)
+            ]
+            # Now, add the "new vertex" and its edges.
+            extra_cliques = [
+                frozenset(v + (num_vertices,))
+                for v in itertools.combinations(range(num_extra_edges), self.k - 1)
+            ]
+            r.append(frozenset(main_cliques + extra_cliques))
+        return r
