@@ -8,7 +8,7 @@ import itertools
 
 import numpy as np
 
-# set seed
+# set seedf
 np.random.seed(12345)
 
 

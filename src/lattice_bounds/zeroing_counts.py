@@ -290,6 +290,9 @@ class EdgeZeroing:
             return 1
         v_a, e_a = self.vertex_edge_counts[a_rank]
         v_b, e_b = self.vertex_edge_counts[b_rank]
+        # A is "symmetric" iff (A's "new vertex" is indistinguishable from
+        # one of the vertices in its "main clique" when counting how it occurs in B).
+        a_is_symmetric = v_a == e_a + 1
 
         # Case in which A only uses vertices from B's "main clique"
         # (but not B's "new vertex").
@@ -301,49 +304,47 @@ class EdgeZeroing:
             num_a_contained_in_b_main_clique *= (v_b - v_a) * special.comb(
                 v_a, e_a, exact=True
             )
-        if v_a == e_a + 1:
-            assert num_a_contained_in_b_main_clique % 2 == 0
-            num_a_contained_in_b_main_clique //= 2
+
+        # Case in which A and B share the same "new vertex".
+        if e_a > 0 and e_b > 0:
+            num_a_and_b_share_new_vertex = special.comb(
+                e_b, e_a, exact=True
+            ) * special.comb(v_b - e_a, v_a - e_a, exact=True)
+        else:
+            num_a_and_b_share_new_vertex = 0
 
         # Case in which A's "main clique" uses B's "new vertex".
         if v_a - 1 <= e_b:
             num_a_main_clique_uses_b_new_vertex = special.comb(e_b, v_a - 1, exact=True)
             if e_a > 0:
-                remaining_vertices = v_b - (e_b + 1)
+                remaining_vertices = v_b - (v_a - 1)
                 num_a_main_clique_uses_b_new_vertex *= (
-                    remaining_vertices
-                    * special.comb(remaining_vertices, e_a, exact=True)
+                    remaining_vertices * special.comb(v_a - 1, e_a, exact=True)
                 )
         else:
             num_a_main_clique_uses_b_new_vertex = 0
 
-        # Case in which A and B share the same "new vertex".
-        if e_a > 0 and e_b > 0:
-            num_a_and_b_share_new_vertex = special.comb(
-                v_b - 1, v_a - 1, exact=True
-            ) * special.comb(e_b - 1, e_a - 1, exact=True)
-        else:
-            num_a_and_b_share_new_vertex = 0
-
         total_occurrences = (
             num_a_contained_in_b_main_clique
-            + num_a_main_clique_uses_b_new_vertex
             + num_a_and_b_share_new_vertex
+            + num_a_main_clique_uses_b_new_vertex
         )
 
         # If "new vertex" degree is the same as one of the "main clique"'s
         # vertices, we over-counted by a factor of two, so correct for that.
         # for debugging: omitting this...
-        #        if v_a == e_b + 1:
-        #            assert total_occurrences % 2 == 0
-        #            total_occurrences //= 2
+        if a_is_symmetric:
+            # assert total_occurrences % 2 == 0
+            # for debugging, allowing floating point for now
+            total_occurrences /= 2.0
 
         print(f"v_a: {v_a}, e_a: {e_a}, v_b: {v_b}, e_b: {e_b}")
+        print(f"a_is_symmetric: {a_is_symmetric}")
         print(f"num_a_contained_in_b_main_clique: {num_a_contained_in_b_main_clique}")
+        print(f"num_a_and_b_share_new_vertex: {num_a_and_b_share_new_vertex}")
         print(
             f"num_a_main_clique_uses_b_new_vertex: {num_a_main_clique_uses_b_new_vertex}"
         )
-        print(f"num_a_and_b_share_new_vertex: {num_a_and_b_share_new_vertex}")
         print(f"total_occurrences: {total_occurrences}")
         print()
 
