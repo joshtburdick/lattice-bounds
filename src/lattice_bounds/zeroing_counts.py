@@ -290,9 +290,6 @@ class EdgeZeroing:
             return 1
         v_a, e_a = self.vertex_edge_counts[a_rank]
         v_b, e_b = self.vertex_edge_counts[b_rank]
-        # A is "symmetric" iff (A's "new vertex" is indistinguishable from
-        # one of the vertices in its "main clique" when counting how it occurs in B).
-        a_is_symmetric = v_a == e_a + 1
 
         # Case in which A only uses vertices from B's "main clique"
         # (but not B's "new vertex").
@@ -332,14 +329,11 @@ class EdgeZeroing:
 
         # If "new vertex" degree is the same as one of the "main clique"'s
         # vertices, we over-counted by a factor of two, so correct for that.
-        # for debugging: omitting this...
-        if a_is_symmetric:
-            # assert total_occurrences % 2 == 0
-            # for debugging, allowing floating point for now
-            total_occurrences /= 2.0
+        if v_a == e_a + 1:
+            assert total_occurrences % 2 == 0
+            total_occurrences //= 2
 
         print(f"v_a: {v_a}, e_a: {e_a}, v_b: {v_b}, e_b: {e_b}")
-        print(f"a_is_symmetric: {a_is_symmetric}")
         print(f"num_a_contained_in_b_main_clique: {num_a_contained_in_b_main_clique}")
         print(f"num_a_and_b_share_new_vertex: {num_a_and_b_share_new_vertex}")
         print(

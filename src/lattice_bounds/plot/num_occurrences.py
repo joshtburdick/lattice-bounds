@@ -125,6 +125,5 @@ class NumOccurrencesPlot:
 
 
 if __name__ == "__main__":
-    print("Note: this draws plots, but counts are currently wrong.")
     p = NumOccurrencesPlot(5, 3, "edge")
     p.write_plot("../plots/num_occurrences/")
