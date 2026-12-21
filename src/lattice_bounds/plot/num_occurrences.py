@@ -1,8 +1,6 @@
 """Plots number of occurrences of sets of different ranks.
 
 FIXME:
-- for each entry in the grid, show outer set in blue, inner set in red?
-  - and an example overlap (in purple)
 - re-enable axis ticks, and label ticks with clique diagrams?
 """
 
