@@ -22,8 +22,8 @@ def comb(n, k):
     return scipy.special.comb(n, k, exact=True)
 
 
-# Hypergeometric distribution, returning an exact fractions.fraction .
 def hyperg_frac(N, K, n, k):
+    """Hypergeometric distribution, returning an exact fractions.fraction ."""
     # based on https://en.wikipedia.org/wiki/Hypergeometric_distribution
     # note that we don't try to optimize this
     return fractions.Fraction(comb(K, k) * comb(N - K, n - k), comb(N, n))

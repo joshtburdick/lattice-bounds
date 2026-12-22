@@ -3,5 +3,6 @@
     "python.analysis.extraPaths": [
         "src"
     ],
-    "python.locator": "js"
+    "python.locator": "js",
+    "pylint.cwd": "${workspaceFolder}/src"
 }
