@@ -10,6 +10,8 @@ import os
 
 import colorsys
 from matplotlib import pyplot as plt
+from matplotlib.ticker import MultipleLocator
+
 import numpy as np
 
 import lattice_bounds.plot.clique_set
@@ -25,7 +27,7 @@ class VertexGroupsPlot:
         self.n = n
         self.k = k
         # Size of each square for the grid plots.
-        self.size_per_rank = 0.5
+        self.size_per_rank = 1
         size = self.size_per_rank * (self.n - 2 * self.k + 1) + 1
         plt.figure(figsize=(size, size))
         self.axs = plt.gca()
@@ -76,6 +78,8 @@ class VertexGroupsPlot:
             # Adjust ticks
             self.axs.set_xticks(range(self.k, self.n + 1))
             self.axs.set_yticks(range(self.n - self.k + 2))
+        self.axs.xaxis.set_major_locator(MultipleLocator(1))
+        self.axs.yaxis.set_major_locator(MultipleLocator(1))
 
         plt.xlabel("Number of vertices")
         plt.ylabel("Number of full vertices")
