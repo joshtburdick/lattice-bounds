@@ -51,6 +51,10 @@ class VertexGroupsPlot:
                     2 / 3, 0.75, rng.uniform(0.25, 0.75)
                 )
 
+        # In this case, the only possible set of cliques is the empty set.
+        if num_vertices == self.k and num_full_vertices == 0:
+            cliques = 0
+
         # Plot the sets of cliques.
         self.plotter.plot_cliques(
             (num_vertices, num_full_vertices),
@@ -63,7 +67,9 @@ class VertexGroupsPlot:
         """Plots all the sets."""
         # self.plot_counts(self.n - 1, 0)
         for num_vertices in range(self.k, self.n + 1):
-            for num_full_vertices in range(num_vertices - self.k + 1):
+            # Here, note that when enough vertices are "full", we're including
+            # all of the possible cliques.
+            for num_full_vertices in range(num_vertices - self.k + 2):
                 self.plot_counts(num_vertices, num_full_vertices)
 
     def write_plot(self, output_dir: str):
@@ -71,13 +77,6 @@ class VertexGroupsPlot:
         os.makedirs(output_dir, exist_ok=True)
         self.plot_all_counts()
 
-        if False:
-            # Adjust axes limits
-            self.axs.set_xlim(-1.5, self.k - 1 - 0.5, self.n + 0.5)
-            self.axs.set_ylim(-0.5, self.n - self.k + 0.5)
-            # Adjust ticks
-            self.axs.set_xticks(range(self.k, self.n + 1))
-            self.axs.set_yticks(range(self.n - self.k + 2))
         self.axs.xaxis.set_major_locator(MultipleLocator(1))
         self.axs.yaxis.set_major_locator(MultipleLocator(1))
 
@@ -91,5 +90,6 @@ class VertexGroupsPlot:
 
 
 if __name__ == "__main__":
-    p = VertexGroupsPlot(6, 3)
-    p.write_plot("../plots/vertex_groups/")
+    for v in [6, 7]:
+        p = VertexGroupsPlot(v, 3)
+        p.write_plot("../plots/vertex_groups/")
