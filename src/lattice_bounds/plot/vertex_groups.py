@@ -51,10 +51,6 @@ class VertexGroupsPlot:
                     2 / 3, 0.75, rng.uniform(0.25, 0.75)
                 )
 
-        # In this case, the only possible set of cliques is the empty set.
-        if num_vertices == self.k and num_full_vertices == 0:
-            cliques = 0
-
         # Plot the sets of cliques.
         self.plotter.plot_cliques(
             (num_vertices, num_full_vertices),
