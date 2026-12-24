@@ -62,7 +62,7 @@ class VertexGroupsPlot:
     def plot_all_counts(self):
         """Plots all the sets."""
         # self.plot_counts(self.n - 1, 0)
-        for num_vertices in range(self.k, self.n + 1):
+        for num_vertices in range(self.k - 1, self.n + 1):
             # Here, note that when enough vertices are "full", we're including
             # all of the possible cliques.
             for num_full_vertices in range(num_vertices - self.k + 2):

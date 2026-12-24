@@ -48,10 +48,14 @@ class ParityBound:
             the LP will be infeasible)
 
         This will have the following variables:
+        - ("G", n_vertices, n_full_vertices, n_gates): the number of functions with exactly `n_gates` gates,
+            in sets of cliques that have _exactly_ `n_vertices` total vertices and exactly `n_full_vertices`
+            full vertices.
         - ("X", n_vertices, n_full_vertices): expected number of gates to detect sets of cliques with
             exactly `n_vertices` total vertices and exactly `n_full_vertices` full vertices.
-        - ("G", n_vertices, n_full_vertices, n_gates): the number of functions with exactly `n_gates` gates,
-            in sets of cliques that have _exactly_ `n_vertices` total vertices and exactly `n_full_vertices` full vertices.
+        - ("Y", n_vertices, n_full_vertices): like `X`, but cumulative: this is the expected number of
+            gates to detect sets of cliques with _at most_ `n_vertices` total vertices and at most
+            `n_full_vertices` full vertices.
         """
         if k < 3:
             raise ValueError("k must be >= 3")

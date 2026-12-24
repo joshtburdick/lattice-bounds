@@ -6,6 +6,7 @@ Plots sets of cliques.
 import colorsys
 import itertools
 
+import matplotlib
 import numpy as np
 
 # set seedf
@@ -66,6 +67,17 @@ class CliqueSetPlotter:
         """
         # if there are no cliques, plot an "empty set" sign
         if not cliques:
+            # To force this to be "visible", we draw an invisible
+            # patch around the center.
+            self.axs.add_patch(
+                matplotlib.patches.Circle(
+                    center,
+                    radius=0.2,
+                    edgecolor="black",
+                    facecolor="white",
+                    alpha=0,
+                )
+            )
             self.axs.text(
                 np.array(center)[0],
                 np.array(center)[1],
