@@ -62,14 +62,13 @@ class PPLHelper:
     def solve(self, var_to_minimize):
         """Solves the linear system.
 
-        objective: what to minimize (as a Numpy vector)
         var_to_minimize: name of the variable to minimize
         Returns: a dict, indexed by variable name, of
             all the variables, at the lower bound
         """
-        objective = self.vars[var_to_minimize]
+        objective = 1 * self.vars[var_to_minimize]
 
-        p = C_Polyhedron(self.prob)
+        p = C_Polyhedron(self.cs)
         pm = p.minimize(objective)
 
         if not pm["bounded"]:
@@ -80,4 +79,4 @@ class PPLHelper:
         g = pm["generator"]
         d = g.divisor()
         opt_values = [fractions.Fraction(c, d) for c in g.coefficients()]
-        return {x: opt_values[i] for x, i in self.vars.items()}
+        return {x: opt_values[v.id()] for x, v in self.vars.items()}
