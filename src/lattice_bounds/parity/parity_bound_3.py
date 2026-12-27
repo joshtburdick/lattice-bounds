@@ -244,13 +244,12 @@ class ParityBound:
         )
 
 
-def get_bounds(n, k, use_zeroing, use_slope, max_gates=None):
+def get_bounds(n, k, use_zeroing, max_gates=None):
     """Gets bounds with some set of constraints.
 
     Args:
         n, k: problem size
         use_zeroing: whether to use zeroing bound
-        use_slope: whether to use slope bound
         max_gates: maximum number of gates
     """
     # ??? track resource usage?
@@ -262,8 +261,6 @@ def get_bounds(n, k, use_zeroing, use_slope, max_gates=None):
     bound.add_counting_bounds()
     if use_zeroing:
         bound.add_zeroing_bound()
-    if use_slope:
-        bound.add_slope_bound()
     b = bound.get_all_bounds()
     b["label"] = f"zeroing={use_zeroing}, slope={use_slope}"
     return b
@@ -292,11 +289,9 @@ def main():
             args.n,
             args.k,
             use_zeroing,
-            use_slope,
             max_gates=args.max_gates,
         )
         for use_zeroing in [False, True]
-        for use_slope in [False, True]
     ]
 
     bounds = pandas.concat(bounds)
