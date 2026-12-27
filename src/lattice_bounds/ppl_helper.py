@@ -35,24 +35,21 @@ class PPLHelper:
         b: the corresponding bound
         Side effects: adds the constraint
         """
-        if op not in ["<=", "=", ">="]:
-            raise ValueError(f"unknown operator: {op}")
         # Get least common multiple of denominators of A and b.
         coefs = [fractions.Fraction(a) for (_, a) in a_list]
         denominators = [fractions.Fraction(x).denominator for x in coefs + [b]]
         lcm = functools.reduce(math.lcm, denominators)
-        # Convert coefficients to format PPL expects, multiplying
-        # by LCM (so that all coefficients are integers).
+        # Multiply through by LCM.
         lhs = functools.reduce(
             operator.add,
             [(lcm * a) * self.vars[x] for (x, a) in a_list if a != 0],
         )
-        # Also multiply b by the LCM
+        b *= lcm
         if op == "<=":
-            self.cs.insert(lhs <= lcm * b)
+            self.cs.insert(lhs <= b)
         elif op == "=":
-            self.cs.insert(lhs <= lcm * b)
-            self.cs.insert(lhs >= lcm * b)
+            self.cs.insert(lhs <= b)
+            self.cs.insert(lhs >= b)
         elif op == ">=":
             self.cs.insert(lhs >= lcm * b)
         else:

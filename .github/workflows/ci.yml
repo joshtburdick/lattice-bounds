@@ -25,7 +25,7 @@ jobs:
         pip install .[dev]
     - name: Lint with pylint
       run: |
-        pylint src/lattice_bounds tests
+        pylint --fail-under=9.0 src/lattice_bounds tests
     - name: Test with pytest
       run: |
         pytest

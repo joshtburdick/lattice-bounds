@@ -5,7 +5,6 @@
 import argparse
 import fractions
 import itertools
-import pdb
 import sys
 
 import numpy as np
@@ -76,7 +75,7 @@ class ParityBound:
         self.function_counts = self._get_function_counts()
 
         # The variables for the LP.
-        self.variables = []
+        self.variables = ["CLIQUE-PARITY"]
         n_layers = len(self.layers - 1)
         for v in range(self.k, self.n + 1):
             # Averages over number of vertices and cliques.
@@ -111,7 +110,7 @@ class ParityBound:
     def add_averaging_constraints(self):
         """Adds constraints on the average number of gates for each group."""
         # Connect function counts, and their expected value
-        for v in range(self.k - 1, self.n + 1):
+        for v in range(self.k, self.n + 1):
             for layer in range(len(self.layers) - 1):
                 n_functions = self.function_counts[v][layer]
                 # get expected number of gates, based on counts
@@ -133,23 +132,17 @@ class ParityBound:
         and layers."""
         # Marginals by number of vertices.
         for v in range(self.k, self.n + 1):
-            counts = self.function_counts[v]
             coefs = [
-                (("X", v, n_cliques), counts[n_cliques])
-                for n_cliques in range(len(counts))
+                (("X", v, layer), self.function_counts[v][layer])
+                for layer in range(len(self.layers) - 1)
             ]
             total_counts = sum([a1[1] for a1 in coefs])
             self.lp.add_constraint([(("V", v), -total_counts)] + coefs, "=", 0)
         # Marginals by layer.
         for layer in range(len(self.layers) - 1):
-            # Find range of number of vertices which have sets with <= n_cliques cliques.
             coefs = [
-                (
-                    ("X", v_prime, layer),
-                    self.function_counts[v_prime][layer],
-                )
-                for v_prime in range(self.k, self.n + 1)
-                if layer < self.function_counts[v_prime].shape[0]
+                (("X", v, layer), self.function_counts[v][layer])
+                for v in range(self.k, self.n + 1)
             ]
             total_counts = sum([a1[1] for a1 in coefs])
             self.lp.add_constraint([(("L", layer), -total_counts)] + coefs, "=", 0)
@@ -169,53 +162,67 @@ class ParityBound:
             self.lp.add_constraint([(("U", v), -total_counts)] + coefs, "=", 0)
 
     def add_counting_bounds(self):
-        """Adds counting bounds, for a given number of gates."""
+        """Adds counting bound.
+
+        This is a limit on the total number of functions which use a given number of gates.
+        """
         # First, compute number of possible functions
         # for each number of gates.
         num_possible_functions = self.basis.num_functions(
             comb(self.n, 2), self.max_gates
         )
-        # Get the "V" variables, which represent sets of cliques
-        # with exactly `v` vertices.
-        v_vars = [x for x in self.variables if x[0] == "V"]
-        # For each number of gates, bound the number of functions with
-        # that many gates.
+        # Get the variables which are counts of functions in each (n_vertices, layer)
+        # group, and group them by number of gates they represent.
+        counts_by_num_gates = {g: [] for g in range(1, self.max_gates + 1)}
+        for x in self.variables:
+            if x[0] == "G":
+                counts_by_num_gates[x[1]].append(x)
+        # For each number of gates, bound the total number of functions.
         for g in range(1, self.max_gates + 1):
             self.lp.add_constraint(
-                [(("G", v, g), 1) for (_, v) in v_vars],
+                [(x, 1) for x in counts_by_num_gates[g]],
                 "<=",
                 num_possible_functions[g],
             )
 
-    def add_zeroing_bound(self):
+    def add_zeroing_bound(self, upper_bound: bool = False):
         """Adds bound from zeroing out one vertex."""
         # Add bound from zeroing one vertex (a sort of "step case").
         for v in range(self.k + 1, self.n):
-            # Probability of hitting at least one clique by zeroing a vertex.
+            # Lower bound: first, get probability of hitting at least
+            # one clique by zeroing a vertex.
             p_at_least_one_hit = 1 - 2 ** (-comb(v - 1, self.k - 1))
             # If we "hit" a clique, we "zonk" at least one NAND gate.
             self.lp.add_constraint(
-                [(("U", v - 1), 1), (("U", v), -1)],
+                [(("U", v), 1), (("U", v - 1), -1)],
                 ">=",
                 p_at_least_one_hit,
             )
 
-    def add_slope_bound(self):
-        """Bounds change in number of gates, with one additional clique."""
-        # Upper bound on difference in number of gates between two functions
-        # which differ by one clique. Note that this depends on the basis.
-        max_n_gates_diff = self.basis.xor_of_and_upper_bound(comb(self.k, 2))
-        for n_cliques in range(1, self.num_possible_cliques + 1):
+            # Upper bound: first, get how many cliques we expect to hit.
+            expected_cliques_hit = (comb(v, self.k) - comb(v - 1, self.k)) / 2
+            # Expected number of gates we lose is no more than 5 times this,
+            # since that's a naive upper bound.
             self.lp.add_constraint(
-                [(("C", n_cliques), 1), (("C", n_cliques - 1), -1)],
-                ">=",
-                -max_n_gates_diff,
+                [(("U", v), 1), (("U", v - 1), -1)], "<=", 5 * expected_cliques_hit
             )
-            self.lp.add_constraint(
-                [(("C", n_cliques), 1), (("C", n_cliques - 1), -1)],
-                "<=",
-                max_n_gates_diff,
-            )
+
+    def add_layer_diff_bound(self):
+        """Bounds CLIQUE-PARITY, using difference between high and low layers.
+
+        For now, we only use the highest and lowest layers.
+        """
+        layer_low = 0
+        layer_high = len(self.layers) - 1 - layer_low
+        self.lp.add_constraint(
+            [
+                ("CLIQUE-PARITY", 1),
+                (("L", layer_high), -1),
+                (("L", layer_low), 1),
+            ],
+            ">=",
+            4,  # cost of an XOR
+        )
 
     def get_all_bounds(self):
         """Gets bounds for each possible number of cliques.
@@ -223,10 +230,7 @@ class ParityBound:
         Returns:
             pandas.DataFrame: bounds for each possible number of cliques
         """
-        # We compute the bound for finding CLIQUE-PARITY, including
-        # all the cliques.
-        coefs = {("C", self.num_possible_cliques): 1}
-        r = self.lp.solve_with_objective(coefs)
+        r = self.lp.solve("CLIQUE-PARITY")
         if not r:
             return None
         n_cliques = np.arange(self.num_possible_cliques + 1)
