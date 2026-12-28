@@ -161,17 +161,6 @@ class ParityBound:
             ]
             total_counts = sum([a1[1] for a1 in coefs])
             self.lp.add_constraint([(("U", v), -total_counts)] + coefs, "=", 0)
-            # also bound these all to be >= 1
-            self.lp.add_constraint(
-                [(("U", v), 1)],
-                ">=",
-                1,
-            )
-            self.lp.add_constraint(
-                [(("V", v), 1)],
-                ">=",
-                1,
-            )
 
     def add_counting_bounds(self):
         """Adds counting bound.
@@ -191,7 +180,6 @@ class ParityBound:
                 counts_by_num_gates[x[3]].append(x)
         # For each number of gates, bound the total number of functions.
         for g in range(1, self.max_gates + 1):
-            print(g, num_possible_functions[g], counts_by_num_gates[g])
             self.lp.add_constraint(
                 [(x, 1) for x in counts_by_num_gates[g]],
                 "<=",
@@ -204,9 +192,7 @@ class ParityBound:
         for v in range(self.k + 1, self.n + 1):
             # Lower bound: first, get probability of hitting at least
             # one clique by zeroing a vertex.
-            p_at_least_one_hit = 1 - fractions.Fraction(
-                1, 2 ** comb(v - 1, self.k - 1)
-            )
+            p_at_least_one_hit = 1 - fractions.Fraction(1, 2 ** comb(v - 1, self.k - 1))
             # If we "hit" a clique, we "zonk" at least one NAND gate.
             self.lp.add_constraint(
                 [(("U", v), 1), (("U", v - 1), -1)],
