@@ -161,6 +161,17 @@ class ParityBound:
             ]
             total_counts = sum([a1[1] for a1 in coefs])
             self.lp.add_constraint([(("U", v), -total_counts)] + coefs, "=", 0)
+            # also bound these all to be >= 1
+            self.lp.add_constraint(
+                [(("U", v), 1)],
+                ">=",
+                1,
+            )
+            self.lp.add_constraint(
+                [(("V", v), 1)],
+                ">=",
+                1,
+            )
 
     def add_counting_bounds(self):
         """Adds counting bound.
@@ -188,25 +199,14 @@ class ParityBound:
             )
 
     def add_zeroing_bound(self, upper_bound: bool = True):
-        """Adds bound from zeroing out one vertex.
-
-        This also includes the 'base cases' of 0 or 1 cliques.
-        """
-        self.lp.add_constraint(
-            [(("U", self.k), 1)],
-            ">=",
-            1,
-        )
-        self.lp.add_constraint(
-            [(("", self.k), 1)],
-            ">=",
-            1,
-        )
+        """Adds bound from zeroing out one vertex."""
         # Add bound from zeroing one vertex (a sort of "step case").
-        for v in range(self.k + 1, self.n):
+        for v in range(self.k + 1, self.n + 1):
             # Lower bound: first, get probability of hitting at least
             # one clique by zeroing a vertex.
-            p_at_least_one_hit = 1 - 2 ** (-comb(v - 1, self.k - 1))
+            p_at_least_one_hit = 1 - fractions.Fraction(
+                1, 2 ** comb(v - 1, self.k - 1)
+            )
             # If we "hit" a clique, we "zonk" at least one NAND gate.
             self.lp.add_constraint(
                 [(("U", v), 1), (("U", v - 1), -1)],
@@ -216,7 +216,9 @@ class ParityBound:
 
             if upper_bound:
                 # Upper bound: first, get how many cliques we expect to hit.
-                expected_cliques_hit = (comb(v, self.k) - comb(v - 1, self.k)) / 2
+                expected_cliques_hit = fractions.Fraction(
+                    comb(v, self.k) - comb(v - 1, self.k), 2
+                )
                 # Expected number of gates we lose is no more than 5 times this,
                 # since that's a naive upper bound.
                 self.lp.add_constraint(
@@ -230,6 +232,7 @@ class ParityBound:
         """
         layer_low = 0
         layer_high = len(self.layers) - 2 - layer_low
+        # L_high <= L_low + CLIQUE-PARITY + 4  =>  CLIQUE-PARITY - L_high + L_low >= -4
         self.lp.add_constraint(
             [
                 ("CLIQUE-PARITY", 1),
@@ -237,24 +240,35 @@ class ParityBound:
                 (("L", layer_low), 1),
             ],
             ">=",
-            4,  # cost of an XOR
+            -4,  # cost of an XOR
+        )
+        # Symmetrically: L_low <= L_high + CLIQUE-PARITY + 4
+        self.lp.add_constraint(
+            [
+                ("CLIQUE-PARITY", 1),
+                (("L", layer_low), -1),
+                (("L", layer_high), 1),
+            ],
+            ">=",
+            -4,  # cost of an XOR
         )
 
     def get_all_bounds(self):
-        """Gets bounds for each possible number of cliques.
+        """Gets bounds for each possible number of vertices.
 
         Returns:
-            pandas.DataFrame: bounds for each possible number of cliques
+            pandas.DataFrame: bounds for each possible number of vertices
         """
         r = self.lp.solve("CLIQUE-PARITY")
         if not r:
             return None
-        n_cliques = np.arange(self.k, self.num_possible_cliques + 1)
-        bounds = np.array([r[("V", nc)] for nc in n_cliques])
+        n_vertices = np.arange(self.k, self.n + 1)
+        bounds = np.array([r[("V", v)] for v in n_vertices])
         return pandas.DataFrame(
             {
-                "Num. cliques": n_cliques,
+                "Num. vertices": n_vertices,
                 "Min. gates": bounds,
+                "CLIQUE-PARITY": r["CLIQUE-PARITY"],
             }
         )
 
