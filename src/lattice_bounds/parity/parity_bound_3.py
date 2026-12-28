@@ -5,6 +5,7 @@
 import argparse
 import fractions
 import itertools
+import pdb
 import sys
 
 import numpy as np
@@ -52,7 +53,8 @@ class ParityBound:
             detecting sets of cliques with exactly `n_vertices` vertices in layer `layer`
         - ("X", n_vertices, layer): expected number of gates to detect sets of cliques with
             exactly `n_vertices` total vertices, in layer `layer`
-        - ("L", layer): expected number of gates in layer `layer` (marginal of `X` over `n_vertices`)
+        - ("L", layer): expected number of gates in layer `layer`
+            (marginal of `X` over `n_vertices`)
         - ("V", n_vertices): expected number of gates in sets of cliques with eactly
             `n_vertices` vertices (marginal of X over layers)
         - ("U", n_vertices): expected number of gates in sets of cliques with up to
@@ -76,7 +78,7 @@ class ParityBound:
 
         # The variables for the LP.
         self.variables = ["CLIQUE-PARITY"]
-        n_layers = len(self.layers - 1)
+        n_layers = len(self.layers) - 1
         for v in range(self.k, self.n + 1):
             # Averages over number of vertices and cliques.
             self.variables += [("V", v), ("U", v)]
@@ -176,16 +178,17 @@ class ParityBound:
         counts_by_num_gates = {g: [] for g in range(1, self.max_gates + 1)}
         for x in self.variables:
             if x[0] == "G":
-                counts_by_num_gates[x[1]].append(x)
+                counts_by_num_gates[x[3]].append(x)
         # For each number of gates, bound the total number of functions.
         for g in range(1, self.max_gates + 1):
+            print(g, num_possible_functions[g], counts_by_num_gates[g])
             self.lp.add_constraint(
                 [(x, 1) for x in counts_by_num_gates[g]],
                 "<=",
                 num_possible_functions[g],
             )
 
-    def add_zeroing_bound(self, upper_bound: bool = False):
+    def add_zeroing_bound(self, upper_bound: bool = True):
         """Adds bound from zeroing out one vertex."""
         # Add bound from zeroing one vertex (a sort of "step case").
         for v in range(self.k + 1, self.n):
@@ -199,13 +202,14 @@ class ParityBound:
                 p_at_least_one_hit,
             )
 
-            # Upper bound: first, get how many cliques we expect to hit.
-            expected_cliques_hit = (comb(v, self.k) - comb(v - 1, self.k)) / 2
-            # Expected number of gates we lose is no more than 5 times this,
-            # since that's a naive upper bound.
-            self.lp.add_constraint(
-                [(("U", v), 1), (("U", v - 1), -1)], "<=", 5 * expected_cliques_hit
-            )
+            if upper_bound:
+                # Upper bound: first, get how many cliques we expect to hit.
+                expected_cliques_hit = (comb(v, self.k) - comb(v - 1, self.k)) / 2
+                # Expected number of gates we lose is no more than 5 times this,
+                # since that's a naive upper bound.
+                self.lp.add_constraint(
+                    [(("U", v), 1), (("U", v - 1), -1)], "<=", 5 * expected_cliques_hit
+                )
 
     def add_layer_diff_bound(self):
         """Bounds CLIQUE-PARITY, using difference between high and low layers.
@@ -213,7 +217,7 @@ class ParityBound:
         For now, we only use the highest and lowest layers.
         """
         layer_low = 0
-        layer_high = len(self.layers) - 1 - layer_low
+        layer_high = len(self.layers) - 2 - layer_low
         self.lp.add_constraint(
             [
                 ("CLIQUE-PARITY", 1),
@@ -233,9 +237,8 @@ class ParityBound:
         r = self.lp.solve("CLIQUE-PARITY")
         if not r:
             return None
-        n_cliques = np.arange(self.num_possible_cliques + 1)
-        # pdb.set_trace()
-        bounds = np.array([r[("C", nc)] for nc in n_cliques])
+        n_cliques = np.arange(self.k, self.num_possible_cliques + 1)
+        bounds = np.array([r[("V", nc)] for nc in n_cliques])
         return pandas.DataFrame(
             {
                 "Num. cliques": n_cliques,
@@ -244,25 +247,28 @@ class ParityBound:
         )
 
 
-def get_bounds(n, k, use_zeroing, max_gates=None):
+def get_bounds(n, k, layer_size, max_gates, use_zeroing):
     """Gets bounds with some set of constraints.
 
     Args:
         n, k: problem size
-        use_zeroing: whether to use zeroing bound
+        layer_size: size of large and small layers
         max_gates: maximum number of gates
+        use_zeroing: whether to use zeroing bound
     """
     # ??? track resource usage?
     sys.stderr.write(f"[bounding with n={n}, k={k}, max_gates={max_gates}]\n")
-    bound = ParityBound(n, k, max_gates=max_gates)
+    layers = [0, layer_size, comb(n, k) + 1 - layer_size, comb(n, k) + 1]
+    bound = ParityBound(n, k, layers, max_gates=max_gates)
     bound.add_averaging_constraints()
     bound.add_marginal_constraints()
     bound.add_cumulative_constraints()
     bound.add_counting_bounds()
+    bound.add_layer_diff_bound()
     if use_zeroing:
         bound.add_zeroing_bound()
     b = bound.get_all_bounds()
-    b["label"] = f"zeroing={use_zeroing}, slope={use_slope}"
+    b["label"] = f"zeroing={use_zeroing}"
     return b
 
 
@@ -271,6 +277,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Bounds on PARITY-CLIQUE.")
     parser.add_argument("n", type=int, help="Number of vertices")
     parser.add_argument("k", type=int, help="Size of cliques")
+    parser.add_argument("layer_size", type=int, help="Size of layers")
     parser.add_argument(
         "--max-gates", type=int, default=10, help="Maximum number of gates"
     )
@@ -288,8 +295,9 @@ def main():
         get_bounds(
             args.n,
             args.k,
-            use_zeroing,
+            args.layer_size,
             max_gates=args.max_gates,
+            use_zeroing=use_zeroing,
         )
         for use_zeroing in [False, True]
     ]
