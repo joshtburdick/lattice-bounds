@@ -249,12 +249,12 @@ class ParityBound:
         if not r:
             return None
         n_vertices = np.arange(self.k, self.n + 1)
-        bounds = np.array([r[("V", v)] for v in n_vertices])
+        bounds = np.array([float(r[("V", v)]) for v in n_vertices])
         return pandas.DataFrame(
             {
                 "Num. vertices": n_vertices,
                 "Min. gates": bounds,
-                "CLIQUE-PARITY": r["CLIQUE-PARITY"],
+                "CLIQUE-PARITY": float(r["CLIQUE-PARITY"]),
             }
         )
 

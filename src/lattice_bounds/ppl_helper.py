@@ -82,7 +82,7 @@ class PPLHelper:
         g = mip.optimizing_point()
         d = int(g.divisor())
         coefs = g.coefficients()
-        opt_values = [float(fractions.Fraction(int(c), d)) for c in coefs]
+        opt_values = [fractions.Fraction(int(c), d) for c in coefs]
         return {
             x: opt_values[v.id()] if v.id() < len(opt_values) else fractions.Fraction(0)
             for x, v in self.vars.items()
