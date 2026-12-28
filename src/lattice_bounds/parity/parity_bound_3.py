@@ -5,7 +5,6 @@
 import argparse
 import fractions
 import itertools
-import pdb
 import sys
 
 import numpy as np
@@ -189,7 +188,20 @@ class ParityBound:
             )
 
     def add_zeroing_bound(self, upper_bound: bool = True):
-        """Adds bound from zeroing out one vertex."""
+        """Adds bound from zeroing out one vertex.
+
+        This also includes the 'base cases' of 0 or 1 cliques.
+        """
+        self.lp.add_constraint(
+            [(("U", self.k), 1)],
+            ">=",
+            1,
+        )
+        self.lp.add_constraint(
+            [(("", self.k), 1)],
+            ">=",
+            1,
+        )
         # Add bound from zeroing one vertex (a sort of "step case").
         for v in range(self.k + 1, self.n):
             # Lower bound: first, get probability of hitting at least
