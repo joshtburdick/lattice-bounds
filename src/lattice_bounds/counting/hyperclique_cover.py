@@ -1,7 +1,9 @@
 """Counts hypercliques in a random hypergraph."""
 
-import numpy as np
+import fractions
+import pdb
 
+import numpy as np
 from scipy.special import comb
 
 
@@ -21,9 +23,10 @@ class HypercliqueCovering:
         cumulative_p = np.zeros(n + 1, dtype="object")
         for i in range(self.k, n + 1):
             # probability that a given i-vertex hyperclique "hits" this hyperedge
-            p_hit = 2 ** (1 - comb(i, self.k, exact=True))
+            p_hit = fractions.Fraction(1, 2 ** (comb(i, self.k, exact=True) - 1))
             # probability of at least one i-vertex hyperclique hitting this hyperedge
             cumulative_p[i] = 1 - (1 - p_hit) ** comb(n - 1, self.k - 1, exact=True)
+
         return cumulative_p
 
     def max_cover_prob(self, n: int):
@@ -34,6 +37,7 @@ class HypercliqueCovering:
         """
         cumulative_p = self.cumulative_cover_prob(n)
         max_cover_p = np.zeros(n + 1, dtype="object")
-        for i in range(self.k, n + 1):
-            max_cover_p[i] = cumulative_p[i] - cumulative_p[i - 1]
+        max_cover_p[n] = cumulative_p[n]
+        for i in range(self.k, n):
+            max_cover_p[i] = cumulative_p[i] - cumulative_p[i + 1]
         return max_cover_p
